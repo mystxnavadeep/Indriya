@@ -40,6 +40,18 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 <!-- AUTOLOG:START -->
 ## Recent changes on main
 
+### [10261825](https://github.com/mystxnavadeep/Indriya/commit/1026182506eb76b80e8c828c1de33c49e7b9baf5) · 2026-12-25
+
+`Share project history and automatically refresh the agent handoff`
+
+- Scope — 11 paths · `.agent, .agents, .github, AGENTS.md, CLAUDE.md, GEMINI.md, HANDOFF.md, README.md, scripts`
+- Agent — `Codex`
+- Before — `The README documented the app but design decisions and remaining work lived in chats.`
+- Why — `Agents need a common starting point across tools and accounts.`
+- How — `Added root instructions, editor entry points and a main-branch workflow that reads Git trailers.`
+- Verified — `Tested handoff generation, missing notes, bot exclusion, repeat runs and invalid markers in an isolated clone.`
+- Next — `Test Android 0.2 on a physical device and record the results.`
+
 ### [ed7159b7](https://github.com/mystxnavadeep/Indriya/commit/ed7159b7f57cbccfbdba179e0c5011234f2a74de) · 2026-12-25
 
 `Fix Worker fetch redirect handling and use Mayura for automatic source detection`
