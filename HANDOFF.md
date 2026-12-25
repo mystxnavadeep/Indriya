@@ -4,11 +4,11 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 
 ## Current snapshot
 
-**INDRIYA by Mystx • See. Hear. Remember.** The Android 0.2 MVP helps people combine a screenshot and a voice note, then find the saved text in an Indian language. The first demo is a student looking up a classroom number and a Telugu exam reminder. This snapshot reflects the app at `ed7159b`. Check the generated log below for newer changes.
+**INDRIYA by Mystx • See. Hear. Remember.** The Android 0.2 MVP helps people combine a screenshot and a voice note, then find the saved text in an Indian language. The first demo is a student looking up a classroom number and a Telugu exam reminder. This snapshot includes the first in-app Choopu guide built on `a069e94`. Check the generated log below for newer changes.
 
 | Area | What works | Boundary |
 | --- | --- | --- |
-| Vision / Choopu | Pick an image and correct bundled ML Kit Latin OCR text | No continuous screen capture, Telugu OCR or button highlighting |
+| Vision / Choopu | Optional guidance highlights Vision, Latin OCR review and Save to Recall | No cross-app guidance, continuous screen capture or Telugu OCR |
 | Listen / Vini | Phone dictation and optional Saaras clip transcription | No background sound monitoring or live captions |
 | Recall / Last Seen | Save encrypted text locally, search across both fields and delete | Keyword matching only. No archive of source images or clips |
 | Assistant | Sarvam 105B chat, Mayura translation, Bulbul speech and Saaras transcription via a private Worker | Demo token required. The key stays on the server |
@@ -18,7 +18,7 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 
 1. Test the latest APK on a physical Android phone. Follow the README demo, verify Telugu playback and transcription, restart the app, search for `218 రేపు` and test deletion. Record device, version, result and failures without personal data.
 2. Confirm hackathon progress and submission status with the owner before claiming either was submitted. No submission receipt is recorded here.
-3. Suggested next product milestone is user-initiated Choopu guidance. Start with one app flow, explicit consent, a visible stop control and sensitive-screen protection. This is planned work.
+3. Verify Choopu on device before expanding it. Check consent cancellation, empty OCR, edits, Stop during OCR, draft retention, TalkBack announcements, and screenshot blocking during guidance. Verify normal screenshot policy returns after Stop and that opening Sarvam ends the guide.
 4. Before wider distribution, rotate demo credentials, add per-user access and usage limits, and bring the web demo source under version control.
 
 ## How the project got here
@@ -31,7 +31,13 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 | Local MVP with optional chat | Added translation, playback and clip transcription through a Worker so the Android client needs no provider key. | [Android 0.2](https://github.com/mystxnavadeep/Indriya/commit/4bf72b2a44ef65227619b42f6beeb3b606bc2479) |
 | Live calls failed despite mock tests passing | Switched Worker fetch to manual redirect handling and changed automatic source detection to Mayura. Translation limit is 1,000 characters. | [Fix](https://github.com/mystxnavadeep/Indriya/commit/ed7159b7f57cbccfbdba179e0c5011234f2a74de) |
 
+### Choopu decision
+
+The first guided flow helps a student review a scanned notice before saving. It uses existing Capture controls and requires explicit opt-in. A pinned bar offers Stop while the screen scrolls. `Choopu.kt` tracks the step using only text presence. Edits reset review and late OCR cannot restart a stopped guide. Save remains available without completing the prompts. `MainActivity.kt` applies Android FLAG_SECURE during guidance and restores the previous setting on exit. This protects the app window only. The guide does not classify sensitive content, read other apps, upload drafts or change Vault storage.
+
 ## Verification and navigation
+
+- Local Choopu check on JDK 17 and SDK 35 passed. `bash gradlew testDebugUnitTest assembleDebug` ran six tests (three guide transitions and three Recall tests). The debug APK passed `apksigner verify`. All eight mocked Worker tests passed with `node --test worker/test.mjs`. ADB listed no device. UI, screenshot protection, live provider calls and CI remain unverified for this change.
 
 - At the last app handoff, [CI](https://github.com/mystxnavadeep/Indriya/actions/runs/51824962673) passed. The suite included three Android unit tests and eight Worker tests with mocked upstream responses. Live sample calls separately returned a Telugu answer, a translation and a speech-to-transcript round trip. Current service availability and physical-device behavior require fresh checks.
 - Kotlin sources are under `app/src/main/java/com/mystx/indriya/`. Start with `MainActivity.kt` for UI, `Assistant.kt` for network calls, `Memory.kt` for search and `Vault.kt` for storage. The API is in `worker/index.mjs`. Changes to the Worker require a separate deployment.

@@ -19,6 +19,12 @@ For tools without automatic repository instructions, paste this as the first mes
 4. Optionally send this draft to your configured Sarvam demo using the controls below Save. Try asking “దీన్ని తెలుగులో చెప్పు”. Tap Add reply to note to keep the answer with the draft.
 5. Save to Recall. Search for “218 రేపు” to match both fields, then delete the memory and confirm.
 
+## Try Choopu guidance
+
+In Capture, close the Sarvam panel if open. Tap **Guide me with Choopu** and confirm **Start guide**. Follow the highlighted Vision control, review **Text from image**, tap **Text checked**, then **Save to Recall**. If a scan already exists, guidance starts at review. Editing the scan returns you to review. The prompts are optional and Save still works directly.
+
+**Stop guide** or Back ends guidance and keeps your draft. This does not cancel an image scan already underway. Saving, switching to Recall or opening Sarvam also ends guidance. While guiding, INDRIYA requests Android screenshot protection for its window. The guide cannot see other apps, inspect the system picker or detect sensitive images. Use only non-sensitive samples.
+
 ## Build and test
 
 Install JDK 17, Android SDK platform 35 and build tools 35.0.0. Set ANDROID_HOME. Open the root folder in Android Studio or run:

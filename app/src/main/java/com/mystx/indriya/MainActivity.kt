@@ -2,6 +2,7 @@ package com.mystx.indriya
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
@@ -15,6 +16,9 @@ import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.*
@@ -35,14 +39,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(state)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary=iris, surface=ink, background=ink)) {
-                Surface(Modifier.fillMaxSize()) { Home() }
+                Surface(Modifier.fillMaxSize()) { Home(window) }
             }
         }
     }
 }
 
 @Composable
-fun Home() {
+private fun Home(window: android.view.Window) {
     val context = LocalContext.current
     val vault = remember { Vault(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -77,6 +81,13 @@ fun Home() {
         }
     }
     LaunchedEffect(Unit) { work { memories = withContext(Dispatchers.IO) { vault.read() } } }
+    var guide by remember { mutableStateOf(Choopu.Off) }
+    var consent by remember { mutableStateOf(false) }
+    fun updateScan(text: String) {
+        scan = text
+        answer = ""
+        guide = guide.scanChanged(text.isNotBlank())
+    }
     val photo = rememberLauncherForActivityResult(GetContent()) { uri ->
         if (uri != null) work {
             val result = withContext(Dispatchers.IO) {
@@ -91,7 +102,7 @@ fun Home() {
                 }
             }
             if (result.isBlank()) status = "No Latin text found. Try a clearer image."
-            else { scan = listOf(scan,result).filter { it.isNotBlank() }.joinToString("\n"); answer = "" }
+            else updateScan(listOf(scan, result).filter { it.isNotBlank() }.joinToString("\n"))
         }
     }
     val speech = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
@@ -100,14 +111,29 @@ fun Home() {
         else status = "No speech received. Try again or type a note."
     }
     BackHandler(enabled = recall) { recall = false }
-    Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
-        .padding(horizontal=22.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+    val guiding = guide != Choopu.Off
+    BackHandler(enabled = guiding) { guide = Choopu.Off }
+    if (consent) {
+        AlertDialog(
+            onDismissRequest = { consent = false },
+            title = { Text("Start Choopu guidance?") },
+            text = { Text("Choopu guides you through Vision and Save on this screen. Choose only non-sensitive images. Text recognition runs on this device. Stopping ends guidance and keeps your draft.") },
+            confirmButton = {
+                TextButton({
+                    consent = false
+                    guide = Choopu.start(scan.isNotBlank())
+                }) { Text("Start guide") }
+            },
+            dismissButton = { TextButton({ consent = false }) { Text("Cancel") } }
+        )
+    }
+    GuidedScreen(window, guide, stop = { guide = Choopu.Off }) {
         Image(painterResource(R.drawable.indriya), "Indriya", Modifier.size(154.dp).align(Alignment.CenterHorizontally))
         Text("See. Hear. Remember.", Modifier.align(Alignment.CenterHorizontally), color=iris, letterSpacing=1.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             listOf("Capture", "Recall  ·  ${memories.size}").forEachIndexed { i, title ->
                 val selected = recall == (i == 1)
-                Button({ recall = i == 1; status = "" },Modifier.weight(1f), enabled=!busy,
+                Button({ recall = i == 1; if (recall) guide = Choopu.Off; status = "" },Modifier.weight(1f), enabled=!busy,
                     colors=ButtonDefaults.buttonColors(containerColor=if(selected) iris else panel,
                         contentColor=if(selected) ink else Color.White)) { Text(title) }
             }
@@ -115,11 +141,16 @@ fun Home() {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (status.isNotEmpty()) Text(status,color=iris)
         if (!recall) {
+            if (!guiding && !assistant) {
+                OutlinedButton({ consent = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+                    Text("Guide me with Choopu")
+                }
+            }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 languages.keys.forEach { l -> FilterChip(lang==l,{lang=l; answer=""},{Text(l)},enabled=!busy) }
             }
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Action("Vision","Scan image",!busy,Modifier.weight(1f)) { photo.launch("image/*") }
+                Action("Vision","Scan image",!busy,Modifier.weight(1f).highlight(guide == Choopu.Pick)) { photo.launch("image/*") }
                 Action("Listen","Dictate note",!busy,Modifier.weight(1f)) {
                     status = ""
                     try {
@@ -133,18 +164,22 @@ fun Home() {
             Text("Vision reads Latin text. Listen uses your phone’s speech service, which may process audio online.",color=Color.LightGray,fontSize=13.sp)
             OutlinedTextField(note,{note=it; answer=""},Modifier.fillMaxWidth(),enabled=!busy,
                 label={Text("Voice or typed note")}, minLines=3, maxLines=7)
-            if(scan.isNotEmpty()) OutlinedTextField(scan,{scan=it; answer=""},Modifier.fillMaxWidth(),
+            if(scan.isNotEmpty()) OutlinedTextField(scan,::updateScan,Modifier.fillMaxWidth().highlight(guide == Choopu.Review),
                 enabled=!busy,label={Text("Text from image")},maxLines=8)
+            if (guide == Choopu.Review) {
+                OutlinedButton({ guide = guide.reviewed() }, enabled = !busy) { Text("Text checked") }
+            }
             Button({
                 val item = Memory(System.currentTimeMillis(),note.trim(),scan.trim())
                 work {
                     withContext(Dispatchers.IO) { vault.save(item) }
                     memories = listOf(item) + memories
+                    guide = Choopu.Off
                     note=""; scan=""; answer=""; query=""; recall=true
                     status="Saved on this device."
                 }
-            },Modifier.fillMaxWidth().heightIn(min=52.dp),enabled=draft.isNotBlank() && !busy) { Text("Save to Recall") }
-            OutlinedButton({ assistant = !assistant },Modifier.fillMaxWidth()) { Text("Sarvam AI  ·  $lang") }
+            },Modifier.fillMaxWidth().heightIn(min=52.dp).highlight(guide == Choopu.Save),enabled=draft.isNotBlank() && !busy) { Text("Save to Recall") }
+            OutlinedButton({ guide = Choopu.Off; assistant = !assistant },Modifier.fillMaxWidth()) { Text("Sarvam AI  ·  $lang") }
             if (assistant) {
                 Text("Send only non-sensitive drafts or clips you have permission to share. Requests go to $HOST and Sarvam. Never enter a Sarvam key.",fontSize=13.sp)
                 OutlinedTextField(token,{token=it.trim()},Modifier.fillMaxWidth(),label={Text("Private demo token")},
@@ -249,5 +284,48 @@ private fun Action(title:String, hint:String, active:Boolean, modifier:Modifier,
             Text(title,color=iris,fontWeight=FontWeight.Bold,fontSize=21.sp)
             Text(hint,fontSize=14.sp)
         }
+    }
+}
+
+private fun Modifier.highlight(active: Boolean) =
+    if (active) border(2.dp, iris, RoundedCornerShape(16.dp)).padding(4.dp) else this
+
+@Composable
+private fun ChoopuBar(step: Choopu, stop: () -> Unit) {
+    val hint = when (step) {
+        Choopu.Pick -> "1/3 · Tap Vision and choose an image with Latin text."
+        Choopu.Review -> "2/3 · Correct Text from image, then tap Text checked."
+        Choopu.Save -> "3/3 · Add a note if you like, then tap Save to Recall."
+        Choopu.Off -> return
+    }
+    Surface(color = panel) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(hint, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = iris)
+            TextButton(stop) { Text("Stop guide") }
+        }
+    }
+}
+
+
+@Composable
+private fun GuidedScreen(
+    window: android.view.Window,
+    guide: Choopu,
+    stop: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(Modifier.safeDrawingPadding().imePadding()) {
+        if (guide != Choopu.Off) {
+            DisposableEffect(window) {
+                val alreadySecure = window.attributes.flags and FLAG_SECURE != 0
+                window.addFlags(FLAG_SECURE)
+                onDispose { if (!alreadySecure) window.clearFlags(FLAG_SECURE) }
+            }
+            ChoopuBar(guide, stop)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
+            .padding(horizontal=22.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(12.dp),
+            content = content)
     }
 }
