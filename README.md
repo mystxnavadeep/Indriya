@@ -8,7 +8,7 @@
 1. Take a screenshot of a sample message such as “Physics class moved to Room 218”.
 2. Tap Vision and pick the image. Correct any errors in the extracted text. The bundled ML Kit model reads Latin script.
 3. Select Telugu and tap Listen. Dictate “రేపు పరీక్ష” or type it into the note. Speech depends on the Android speech service and installed languages.
-4. Optionally send this draft to your configured Sarvam demo using the controls below Save. Try asking “దీన్ని తెలుగులో చెప్పు”. The answer is temporary.
+4. Optionally send this draft to your configured Sarvam demo using the controls below Save. Try asking “దీన్ని తెలుగులో చెప్పు”. Tap Add reply to note to keep the answer with the draft.
 5. Save to Recall. Search for “218 రేపు” to match both fields, then delete the memory and confirm.
 
 ## Build and test
@@ -24,10 +24,23 @@ Find the APK in app/build/outputs/apk/debug/. The included GitHub Actions workfl
 
 ## Optional private Sarvam demo
 
-The Android app works without this server. In worker/ use the authenticated Wrangler CLI on a new, unused Worker name. Check wrangler.toml before deploying. Set SARVAM_API_KEY and DEMO_TOKEN with separate `wrangler secret put` commands, and deploy with `wrangler deploy`. Use a strong random demo token distinct from the provider key. An unconfigured Worker rejects requests. In Ask Sarvam enter only the host (for example indriya-demo.example.workers.dev) and the demo token. Never put the provider key on the phone. Rotate or remove the token after the demo. Add individual authentication, rate limits and a spend cap before public use.
+The Android app works without this server. In worker/ use the authenticated Wrangler CLI on a new, unused Worker name. Check wrangler.toml before deploying. Set SARVAM_API_KEY and DEMO_TOKEN with separate `wrangler secret put` commands, and deploy with `wrangler deploy`. Use a strong random demo token distinct from the provider key. An unconfigured Worker rejects requests. For your own deployment change HOST in Assistant.kt before building. In the Sarvam AI panel enter only the private demo token. Never put the provider key on the phone. Rotate or remove the token after the demo. Add individual authentication, rate limits and a spend cap before public use.
+
+### Test the four routes
+
+Check GET /health first. The configured flag checks only the presence of secrets. It does not test credit balance or credentials. Use a short non-sensitive example and check each result before claiming a working integration.
+
+| Control | Endpoint | Expected result |
+| --- | --- | --- |
+| Ask Sarvam | POST /ask | Sarvam 105B replies in the selected language |
+| Translate | POST /translate | Sarvam Translate converts a draft of up to 2,000 characters |
+| Read reply aloud | POST /speak | Bulbul v3 reads a reply or draft of up to 2,000 characters |
+| Choose audio clip | POST /transcribe | Saaras v3 appends text from a short recording after confirmation |
+
+Select the spoken language before uploading audio. Use WAV, MP3 or M4A up to 30 seconds and 4 MB. Listen still uses the phone's speech service. The Worker tests use mock responses and do not consume credits.
 
 ## Boundaries
 
-- Capture is manual. The app stores only saved text, encrypted with an Android Keystore key. Timestamps are visible in app-private preferences. No raw image or audio is stored by the app. Drafts and demo credentials are held in memory and may be lost on rotation or restart.
-- Dictation may send audio to the phone's speech provider. Get consent, use sample material, and omit secrets. Send draft explicitly shares the visible note and scan with the configured Worker and Sarvam. Review the host before sending.
-- Recall uses all-word substring matching. Continuous screen guidance, sound classification, semantic search and Sarvam voice synthesis are future work. The demo is not a safety alert system.
+- Capture is manual. The app stores only saved text, encrypted with an Android Keystore key. Timestamps are visible in app-private preferences. The app does not archive images or audio. Playback uses a temporary cache file. Drafts and demo credentials are held in memory and may be lost on rotation or restart.
+- Dictation may send audio to the phone's speech provider. Get consent, use sample material, and omit secrets. Ask and Translate share the draft, Read aloud shares the text to speak, and Send clip shares the selected recording with the configured Worker and Sarvam. Review the host before sending.
+- Recall uses all-word substring matching. Continuous screen guidance, sound classification, and semantic search are future work. The demo is not a safety alert system.

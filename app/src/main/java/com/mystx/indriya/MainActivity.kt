@@ -56,7 +56,10 @@ fun Home() {
     var recall by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf<Memory?>(null) }
     var assistant by remember { mutableStateOf(false) }
-    var host by remember { mutableStateOf("") }
+    var audio by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var clip by remember { mutableStateOf<android.net.Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(GetContent()) { clip = it }
+    DisposableEffect(Unit) { onDispose { audio?.release() } }
     var token by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
     val languages = mapOf("Telugu" to "te-IN", "Hindi" to "hi-IN", "English" to "en-IN")
@@ -68,6 +71,7 @@ fun Home() {
         scope.launch {
             try { action() }
             catch (e: CancellationException) { throw e }
+            catch (e: DemoError) { status = e.message.orEmpty() }
             catch (e: Exception) { status = "Could not complete this action. Check your input and try again." }
             finally { busy = false }
         }
@@ -112,7 +116,7 @@ fun Home() {
         if (status.isNotEmpty()) Text(status,color=iris)
         if (!recall) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                languages.keys.forEach { l -> FilterChip(lang==l,{lang=l},{Text(l)}) }
+                languages.keys.forEach { l -> FilterChip(lang==l,{lang=l; answer=""},{Text(l)},enabled=!busy) }
             }
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Action("Vision","Scan image",!busy,Modifier.weight(1f)) { photo.launch("image/*") }
@@ -140,20 +144,73 @@ fun Home() {
                     status="Saved on this device."
                 }
             },Modifier.fillMaxWidth().heightIn(min=52.dp),enabled=draft.isNotBlank() && !busy) { Text("Save to Recall") }
-            OutlinedButton({ assistant = !assistant },Modifier.fillMaxWidth()) { Text("Ask Sarvam  ·  Demo setup") }
+            OutlinedButton({ assistant = !assistant },Modifier.fillMaxWidth()) { Text("Sarvam AI  ·  $lang") }
             if (assistant) {
-                Text("Use your own Worker. Sending shares the draft above with that server and Sarvam. Never enter a Sarvam key.")
-                OutlinedTextField(host,{host=it.trim()},Modifier.fillMaxWidth(),label={Text("Worker host only")},singleLine=true)
+                Text("Send only non-sensitive drafts or clips you have permission to share. Requests go to $HOST and Sarvam. Never enter a Sarvam key.",fontSize=13.sp)
                 OutlinedTextField(token,{token=it.trim()},Modifier.fillMaxWidth(),label={Text("Private demo token")},
-                    visualTransformation=PasswordVisualTransformation(),singleLine=true)
-                Button({
-                    val h=host; val t=token; val l=lang
+                    enabled=!busy,visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                val ready = !busy && token.isNotBlank()
+                val canSend = ready && draft.isNotBlank()
+                fun send(route: String) {
+                    val l=lang; val t=token
                     work {
                         answer=""
-                        answer=withContext(Dispatchers.IO) { ask(h,t,l,draft) }
+                        answer=withContext(Dispatchers.IO) { sarvam(route,t,l,draft) }
                     }
-                },enabled=!busy && draft.isNotBlank() && host.isNotBlank() && token.isNotBlank()) { Text("Send draft • Reply in $lang") }
-                if(answer.isNotEmpty()) Text(answer,color=iris)
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Button({send("ask")},Modifier.weight(1f),enabled=canSend) { Text("Ask Sarvam") }
+                    Button({send("translate")},Modifier.weight(1f),enabled=canSend) { Text("Translate") }
+                }
+                if(answer.isNotEmpty()) {
+                    Text(answer,color=iris)
+                    TextButton({
+                        note = listOf(note,answer).filter { it.isNotBlank() }.joinToString("\n")
+                        answer=""
+                    },enabled=!busy) { Text("Add reply to note") }
+                }
+                if (audio != null) {
+                    Button({ audio?.release(); audio=null }) { Text("Stop playback") }
+                } else {
+                    OutlinedButton({
+                        val l=lang; val t=token; val spoken=answer.ifBlank { draft }
+                        work {
+                            val file=withContext(Dispatchers.IO) {
+                                val encoded=sarvam("speak",t,l,spoken)
+                                val bytes=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT)
+                                java.io.File.createTempFile("voice",".mp3",context.cacheDir).apply { writeBytes(bytes) }
+                            }
+                            val player=android.media.MediaPlayer()
+                            try {
+                                file.inputStream().use { player.setDataSource(it.fd) }
+                                player.setOnCompletionListener { it.release(); audio=null }
+                                player.setOnErrorListener { p,_,_ -> p.release(); audio=null; status="Playback failed."; true }
+                                player.setOnPreparedListener { it.start() }
+                                audio=player
+                                player.prepareAsync()
+                            } catch(e: Exception) { player.release(); audio=null; throw e }
+                            finally { file.delete() }
+                        }
+                    },enabled=canSend) { Text(if(answer.isBlank()) "Read draft aloud" else "Read reply aloud") }
+                }
+                Text("Saaras transcription • 30 seconds max, up to 4 MB",fontSize=13.sp)
+                TextButton({picker.launch("audio/*")},enabled=ready) { Text("Choose audio clip") }
+                clip?.let { uri ->
+                    AlertDialog(onDismissRequest={clip=null},title={Text("Send this clip to Sarvam?")},
+                        text={Text("The selected audio will be uploaded for transcription in $lang. Only the text is added to your draft.")},
+                        confirmButton={TextButton({
+                            clip=null
+                            val l=lang; val t=token
+                            work {
+                                val result=withContext(Dispatchers.IO) { sarvam("transcribe",t,l,context=context,clip=uri) }
+                                note=listOf(note,result).filter { it.isNotBlank() }.joinToString("\n")
+                                answer=""
+                            }
+                        }) { Text("Send clip") }},
+                        dismissButton={TextButton({clip=null}) { Text("Cancel") }})
+                }
+                if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if(status.isNotEmpty()) Text(status,color=iris)
             }
         } else {
             OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),label={Text("Search notes and scans")})
