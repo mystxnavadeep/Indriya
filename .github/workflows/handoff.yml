@@ -1,0 +1,40 @@
+name: Update shared handoff
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: indriya-handoff-main
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Update the shared log without rewriting main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            python3 -I scripts/handoff.py
+            if git diff --quiet -- HANDOFF.md; then
+              exit 0
+            fi
+            git add -- HANDOFF.md
+            git commit -m "docs: refresh INDRIYA handoff" -- HANDOFF.md
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            git fetch origin main
+            git switch --detach FETCH_HEAD
+          done
+          echo "::error::Unable to update HANDOFF.md. Check branch rules and repository write permissions."
+          exit 1

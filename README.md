@@ -3,6 +3,14 @@
 
 <img src="app/src/main/res/drawable-nodpi/indriya.jpg" alt="Indriya" width="180">
 
+## Start here for every agent
+
+**Read [AGENTS.md](AGENTS.md) and [HANDOFF.md](HANDOFF.md) before editing.** The handoff contains the current product, decisions, verification, next tasks and the last 15 changes on main. A [workflow](.github/workflows/handoff.yml) refreshes the log after pushes. Human-written context comes from the snapshot and commit trailers. Check the actual diff when a field is missing.
+
+For tools without automatic repository instructions, paste this as the first message.
+
+> Open mystxnavadeep/Indriya. Read AGENTS.md, HANDOFF.md and README.md first. Check the latest main branch and local changes. Summarize what changed, why and what remains. Follow my task, test your changes and leave the next agent an updated handoff using the commit format in AGENTS.md.
+
 ## Try a 60-second demo
 
 1. Take a screenshot of a sample message such as “Physics class moved to Room 218”.
