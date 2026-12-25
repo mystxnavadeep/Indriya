@@ -13,7 +13,7 @@ class DemoError(message: String) : Exception(message)
 fun sarvam(route: String, token: String, language: String, text: String = "",
            context: Context? = null, clip: Uri? = null): String {
     val upload = route == "transcribe"
-    val limit = if (route == "ask") 4000 else 2000
+    val limit = when (route) { "ask" -> 4000; "translate" -> 1000; else -> 2000 }
     if (!upload && text.length > limit) throw DemoError("Shorten the text to $limit characters.")
     val connection = URL("https://$HOST/$route?language=$language").openConnection() as HttpsURLConnection
     try {

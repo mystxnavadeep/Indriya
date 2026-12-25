@@ -1,7 +1,7 @@
 const languages = new Map([['Telugu','te-IN'], ['Hindi','hi-IN'], ['English','en-IN']])
 const formats = new Map([['audio/wav','wav'], ['audio/x-wav','wav'], ['audio/mpeg','mp3'],
   ['audio/mp4','m4a'], ['audio/x-m4a','m4a'], ['audio/ogg','ogg'], ['audio/aac','aac']])
-const limits = new Map([['/ask',4000], ['/translate',2000], ['/speak',2000], ['/transcribe',4194304]])
+const limits = new Map([['/ask',4000], ['/translate',1000], ['/speak',2000], ['/transcribe',4194304]])
 
 async function readLimited(stream, max) {
   const reader = stream.getReader()
@@ -59,7 +59,7 @@ export default {
         auth['Content-Type'] = 'application/json'
         if (path === '/translate') {
           endpoint = '/translate'
-          payload = JSON.stringify({model:'sarvam-translate:v1',input:text,source_language_code:'auto',target_language_code:lang})
+          payload = JSON.stringify({model:'mayura:v1',input:text,source_language_code:'auto',target_language_code:lang})
         } else if (path === '/speak') {
           endpoint = '/text-to-speech'
           payload = JSON.stringify({model:'bulbul:v3',text,language_code:lang,speaker:'shubh',output_audio_codec:'mp3'})
@@ -75,7 +75,7 @@ export default {
     } catch { return fail(400) }
     try {
       const upstream = await call('https://api.sarvam.ai'+endpoint,{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:auth,body:payload
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(25000),headers:auth,body:payload
       })
       if (!upstream.ok) return fail(upstream.status === 429 ? 429 : 502)
       const result = await upstream.json()

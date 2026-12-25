@@ -33,7 +33,7 @@ Check GET /health first. The configured flag checks only the presence of secrets
 | Control | Endpoint | Expected result |
 | --- | --- | --- |
 | Ask Sarvam | POST /ask | Sarvam 105B replies in the selected language |
-| Translate | POST /translate | Sarvam Translate converts a draft of up to 2,000 characters |
+| Translate | POST /translate | Mayura converts a draft of up to 1,000 characters |
 | Read reply aloud | POST /speak | Bulbul v3 reads a reply or draft of up to 2,000 characters |
 | Choose audio clip | POST /transcribe | Saaras v3 appends text from a short recording after confirmation |
 

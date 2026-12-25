@@ -12,6 +12,7 @@ test('rejects missing secrets, unauthorized requests and invalid notes', async (
 })
 test('only returns the assistant text', async ()=>{
   const r=await ask('hello','demo',env,async (url,opts)=>{
+    assert.equal(opts.redirect,'manual')
     assert.equal(opts.headers['api-subscription-key'],'dummy')
     assert.match(JSON.parse(opts.body).messages[0].content,/Telugu/)
     return Response.json({choices:[{message:{content:'నమస్తే'}}],secret:'dummy'})
@@ -31,7 +32,7 @@ test('rejects oversized requests before parsing', async () => {
   assert.equal((await ask('a'.repeat(33000))).status,413)
 })
 for (const [path, endpoint, model, response] of [
-  ['translate','translate','sarvam-translate:v1',{translated_text:'సరే'}],
+  ['translate','translate','mayura:v1',{translated_text:'సరే'}],
   ['speak','text-to-speech','bulbul:v3',{audios:['YWJj']}],
   ['transcribe','speech-to-text','saaras:v3',{transcript:'నమస్కారం'}]
 ]) {
