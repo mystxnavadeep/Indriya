@@ -44,6 +44,18 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 <!-- AUTOLOG:START -->
 ## Recent changes on main
 
+### [477dc713](https://github.com/mystxnavadeep/Indriya/commit/477dc7130c02dc14d34ca57665545b7d1957bf0e) · 2026-12-26
+
+`Add elder phone teacher spec for all agents`
+
+- Scope — 3 paths · `AGENTS.md, HANDOFF.md, docs`
+- Agent — `Muse (MYSTX)`
+- Before — `Repo documented a screenshot/voice memory MVP; elder guidance was only a suggested milestone in chats.`
+- Why — `Elders who cannot use a phone need a teacher in their language; agents in other tools need the same brief.`
+- How — `Added docs/ELDER_PHONE_TEACHER.md (core rule guide only never click, wrong-tap recovery, today build order, curriculum, safety, acceptance checks) and updated HANDOFF.md and AGENTS.md to point every agent to it. Spec only, no app code changed.`
+- Verified — `Checked remote head a069e94 before pushing, confirmed the new doc was absent, docs contain no Telugu script or secrets. App tests not run because no code changed.`
+- Next — `Build Elder Mode home, permissions setup, WhatsApp call flow and wrong-tap recovery; test on a physical phone.`
+
 ### [10261825](https://github.com/mystxnavadeep/Indriya/commit/1026182506eb76b80e8c828c1de33c49e7b9baf5) · 2026-12-25
 
 `Share project history and automatically refresh the agent handoff`
