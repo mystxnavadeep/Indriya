@@ -4,7 +4,9 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 
 ## Current snapshot
 
-**INDRIYA by Mystx • See. Hear. Remember.** The Android 0.2 MVP helps people combine a screenshot and a voice note, then find the saved text in an Indian language. The first demo is a student looking up a classroom number and a Telugu exam reminder. This snapshot reflects the app at `ed7159b`. Check the generated log below for newer changes.
+**INDRIYA by Mystx • See. Hear. Remember.** The Android 0.2 MVP helps people combine a screenshot and a voice note, then find the saved text in an Indian language. The first demo is a student looking up a classroom number and a Telugu exam reminder. This snapshot reflects the app at `ed7159b`.
+
+**Day 2 direction (owner decision, 2026-12-26): INDRIYA becomes an elder phone teacher.** It guides elders on the real screen of any app, one highlighted step at a time, by voice in their language — WhatsApp, YouTube search, settings, app installs, photos/videos — with help fading as they learn. Core rule: **guide only, never click**; every tap is the elder's, and a wrong tap gets a calm voice correction, a highlighted Back button, and a resume of the same step. Full spec, build order, curriculum, safety and acceptance checks: [docs/ELDER_PHONE_TEACHER.md](docs/ELDER_PHONE_TEACHER.md). This guide is planned work, not implemented yet; do not claim it works until the acceptance checks pass on a physical phone. Check the generated log below for newer changes.
 
 | Area | What works | Boundary |
 | --- | --- | --- |
@@ -12,13 +14,14 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 | Listen / Vini | Phone dictation and optional Saaras clip transcription | No background sound monitoring or live captions |
 | Recall / Last Seen | Save encrypted text locally, search across both fields and delete | Keyword matching only. No archive of source images or clips |
 | Assistant | Sarvam 105B chat, Mayura translation, Bulbul speech and Saaras transcription via a private Worker | Demo token required. The key stays on the server |
+| Elder phone teacher | Design and spec only (docs/ELDER_PHONE_TEACHER.md): Elder Mode home, real-screen overlay highlight, wrong-tap recovery, fading learning levels | Not implemented. Guide only, never clicks; stops on OTP/banking/payment screens |
 | [Web demo](https://indriya.peedavan630.workers.dev/) | Sample notice, recorded Telugu audio and in-browser search | Separate deployment with prerecorded examples. Its page source is outside this repo |
 
 ## Next work
 
-1. Test the latest APK on a physical Android phone. Follow the README demo, verify Telugu playback and transcription, restart the app, search for `218 రేపు` and test deletion. Record device, version, result and failures without personal data.
-2. Confirm hackathon progress and submission status with the owner before claiming either was submitted. No submission receipt is recorded here.
-3. Suggested next product milestone is user-initiated Choopu guidance. Start with one app flow, explicit consent, a visible stop control and sensitive-screen protection. This is planned work.
+1. Build today's elder-guide slice in the order in docs/ELDER_PHONE_TEACHER.md: Elder Mode home, family permissions setup (overlay + accessibility), WhatsApp call flow, wrong-tap recovery. Photo send and brightness only after the call flow works on a physical phone.
+2. Test on a physical Android phone: elder taps every step themselves, deliberate wrong tap recovers via highlighted Back, STOP works from any app, OTP-like screen stops the guide. Also re-run the README demo (Telugu playback/transcription, restart, Recall search and deletion). Record device, version, result and failures without personal data.
+3. Confirm hackathon progress and submission status with the owner before claiming either was submitted. No submission receipt is recorded here. Publish only on platforms the owner approves, with @SarvamAI, @SarvamForDevs and #SarvamYearEndHackathon, and return public permalinks.
 4. Before wider distribution, rotate demo credentials, add per-user access and usage limits, and bring the web demo source under version control.
 
 ## How the project got here
@@ -29,6 +32,7 @@ Read this before changing the project. [Agent instructions](AGENTS.md) · [Build
 | No Android project | Built a separate Kotlin and Compose app to preserve existing Mystx infrastructure. Kept capture manual and encrypted saved text to limit retained data. | [Initial MVP](https://github.com/mystxnavadeep/Indriya/commit/cdd62cca2d7f010002e7d04124bb5999112e9ff8) |
 | First CI setup requested a missing legacy Android tools package | Used the runner SDK and installed missing SDK 35 components only when needed. | [Passing build](https://github.com/mystxnavadeep/Indriya/actions/runs/51821413086) |
 | Local MVP with optional chat | Added translation, playback and clip transcription through a Worker so the Android client needs no provider key. | [Android 0.2](https://github.com/mystxnavadeep/Indriya/commit/4bf72b2a44ef65227619b42f6beeb3b606bc2479) |
+| Screenshot/voice memory MVP only; elders who cannot use a phone were not served | Owner chose the elder phone-teacher direction: real-screen voice guidance, guide only and never click, wrong-tap recovery, fading help, complete-phone curriculum | Owner decision 2026-12-26; spec in docs/ELDER_PHONE_TEACHER.md |
 | Live calls failed despite mock tests passing | Switched Worker fetch to manual redirect handling and changed automatic source detection to Mayura. Translation limit is 1,000 characters. | [Fix](https://github.com/mystxnavadeep/Indriya/commit/ed7159b7f57cbccfbdba179e0c5011234f2a74de) |
 
 ## Verification and navigation

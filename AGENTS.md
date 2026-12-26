@@ -1,6 +1,6 @@
 # INDRIYA agent instructions
 
-**Before editing, read [HANDOFF.md](HANDOFF.md) and [README.md](README.md).** Use the same shared record across Codex, ChatGPT, Antigravity, Muse AI, OpenCode and other tools. If a tool cannot open this repository, ask for the current files and state what remains unknown.
+**Before editing, read [HANDOFF.md](HANDOFF.md) and [README.md](README.md). For elder-guide work, also read [docs/ELDER_PHONE_TEACHER.md](docs/ELDER_PHONE_TEACHER.md) and follow its core rule: guide only, never click, type, scroll or send on the elder's behalf; wrong taps get a calm voice correction and a highlighted Back button.** Use the same shared record across Codex, ChatGPT, Antigravity, Muse AI, OpenCode and other tools. If a tool cannot open this repository, ask for the current files and state what remains unknown.
 
 ## Start each task
 
