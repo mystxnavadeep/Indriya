@@ -31,8 +31,8 @@ import kotlin.coroutines.resumeWithException
 import java.text.DateFormat
 
 private val ink = Color(0xFF080611)
-private val iris = Color(0xFFC5ABFF)
-private val panel = Color(0xFF1A1627)
+internal val iris = Color(0xFFC5ABFF)
+internal val panel = Color(0xFF1A1627)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
@@ -50,6 +50,7 @@ private fun Home(window: android.view.Window) {
     val context = LocalContext.current
     val vault = remember { Vault(context.applicationContext) }
     val scope = rememberCoroutineScope()
+    var elder by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
     var memories by remember { mutableStateOf(listOf<Memory>()) }
     var note by remember { mutableStateOf("") }
     var scan by remember { mutableStateOf("") }
@@ -110,6 +111,22 @@ private fun Home(window: android.view.Window) {
         if (!words.isNullOrBlank()) { note = (note + " " + words).trim(); answer = "" }
         else status = "No speech received. Try again or type a note."
     }
+    if (elder) {
+        ElderHome(lang, languages, { lang = it; answer = "" }) { hint ->
+            status = hint
+            elder = false
+        }
+        return
+    }
+    fun returnToElder() {
+        guide = Choopu.Off
+        recall = false
+        assistant = false
+        audio?.release()
+        audio = null
+        elder = true
+    }
+    BackHandler(enabled = !busy, onBack = ::returnToElder)
     BackHandler(enabled = recall) { recall = false }
     val guiding = guide != Choopu.Off
     BackHandler(enabled = guiding) { guide = Choopu.Off }
@@ -128,6 +145,7 @@ private fun Home(window: android.view.Window) {
         )
     }
     GuidedScreen(window, guide, stop = { guide = Choopu.Off }) {
+        TextButton(::returnToElder, enabled = !busy) { Text("Elder Mode") }
         Image(painterResource(R.drawable.indriya), "Indriya", Modifier.size(154.dp).align(Alignment.CenterHorizontally))
         Text("See. Hear. Remember.", Modifier.align(Alignment.CenterHorizontally), color=iris, letterSpacing=1.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {

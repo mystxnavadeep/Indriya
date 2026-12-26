@@ -11,6 +11,17 @@ For tools without automatic repository instructions, paste this as the first mes
 
 > Open mystxnavadeep/Indriya. Read AGENTS.md, HANDOFF.md and README.md first. Check the latest main branch and local changes. Summarize what changed, why and what remains. Follow my task, test your changes and leave the next agent an updated handoff using the commit format in AGENTS.md.
 
+## Elder Mode phone check
+
+Launch the debug build on Android 10 or newer. Use sample content only.
+
+1. Check that the greeting, large microphone and three choices are readable at increased font size. Scroll if needed. Select English and tap the microphone. Cancel once to check that recognition stays off.
+2. Confirm **Speak now** and say “Remember this”. Check the Listen hint. Return with **Elder Mode** and try **Read a message** for the Vision hint. Both open Capture and wait for your tap. Reading uses a manually selected screenshot with Latin text.
+3. Check that **Make a call** explains that guidance is unavailable and places no call. Try an unknown phrase and check that you can retry. Recognition depends on the selected language and the phone speech service, which may process audio online.
+4. Open **Capture and Recall** for the original demo below. Type a sample note, return to Elder Mode and reopen Capture to check that the draft survives navigation.
+
+Cross-app teaching and WhatsApp guidance are pending. No overlay or accessibility access is needed for this home screen.
+
 ## Try a 60-second demo
 
 1. Take a screenshot of a sample message such as “Physics class moved to Room 218”.
